@@ -1,5 +1,9 @@
 # DEPLOY — WidgetsHub
 
+> **Shared blueprint:** [ARQUITECTURA-GLOBAL.md](https://github.com/luisrioja/ServersInfo/blob/main/ARQUITECTURA-GLOBAL.md)
+> in the private `luisrioja/ServersInfo` repo (locally: `../ServersInfo/`). Only what is
+> specific to this app lives here. Template: [DEPLOY-PLANTILLA.md](https://github.com/luisrioja/ServersInfo/blob/main/DEPLOY-PLANTILLA.md).
+
 Server inventory for this app. Host-specific values (addresses, hostnames,
 owner email) are deliberately **not** in this file: the repository is public.
 They live in the private infrastructure notes and in `data/secrets.json` on the
@@ -200,3 +204,7 @@ POST   /api/admin/users/:id/reset-password
 DELETE /api/admin/users/:id
 PUT    /api/admin/registration
 ```
+
+**Which file to edit when something changes:**
+[ACTUALIZAR-DOCS.md](https://github.com/luisrioja/ServersInfo/blob/main/ACTUALIZAR-DOCS.md) — the blueprint is edited in
+ServersInfo, this app's `DEPLOY.md` is edited here, and nothing is edited twice.
