@@ -27,5 +27,8 @@ cd ../ServersInfo
 git add -A && git commit -m "docs: …" && git push
 ```
 
+If WidgetsHub ever needs AI (OpenCode): `./scripts/enlazar-docs.sh --ia ../WidgetsHub` copies the
+engine template (blueprint §5.7). Never hard-code model names.
+
 Which file to edit in each case: `ACTUALIZAR-DOCS.md` in ServersInfo.
 <!-- serversinfo:fin -->
