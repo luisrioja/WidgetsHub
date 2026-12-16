@@ -117,7 +117,11 @@ export default function Dashboard({ onOpenAdmin }: { onOpenAdmin: () => void }) 
                     if (!widget) return null;
                     const { Component } = widget;
                     return (
-                      <SortableItem key={id} id={id}>
+                      <SortableItem
+                        key={id}
+                        id={id}
+                        className={widget.defaultSize?.cols === 2 ? 'md:col-span-2' : ''}
+                      >
                         <Component />
                       </SortableItem>
                     );

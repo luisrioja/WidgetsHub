@@ -12,6 +12,8 @@ interface WidgetPanelProps {
   /** Short bracketed status shown next to the title, e.g. `PAUSED`. */
   status?: string;
   settingsContent?: ReactNode;
+  /** Opens the app this widget reads from, in a new tab. */
+  href?: string;
   className?: string;
 }
 
@@ -27,6 +29,7 @@ export default function WidgetPanel({
   signal = false,
   status,
   settingsContent,
+  href,
   className = '',
 }: WidgetPanelProps) {
   const [showSettings, setShowSettings] = useState(false);
@@ -59,6 +62,19 @@ export default function WidgetPanel({
         </div>
 
         <div className="flex shrink-0 items-center">
+          {href && !showSettings && (
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open the app"
+              aria-label={`Open ${title} app`}
+              className="flex h-8 w-8 items-center justify-center rounded-tech text-ink-disabled
+                transition-colors duration-200 ease-nd hover:text-ink-display"
+            >
+              <Icon name="external" size={16} />
+            </a>
+          )}
           {settingsContent && (
             <button
               onClick={() => setShowSettings((v) => !v)}

@@ -16,7 +16,10 @@ export type IconName =
   | 'flag'
   | 'trash'
   | 'alert'
-  | 'search';
+  | 'search'
+  | 'external'
+  | 'chevronLeft'
+  | 'chevronRight';
 
 interface IconProps {
   name: IconName;
@@ -61,6 +64,9 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M12.6 12.6 16.5 16.5" />
     </>
   ),
+  external: <path d="M11 4h5v5M16 4l-7 7M14 11.5V16H4V6h4.5" />,
+  chevronLeft: <path d="M12.5 4.5 7 10l5.5 5.5" />,
+  chevronRight: <path d="M7.5 4.5 13 10l-5.5 5.5" />,
 };
 
 export default function Icon({ name, size = 20, className = '' }: IconProps) {

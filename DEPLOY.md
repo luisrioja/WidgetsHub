@@ -178,6 +178,21 @@ Copy `data/backup.db` off the host afterwards. Do not copy `app.db` directly
 while the container is running: in WAL mode that yields an inconsistent
 snapshot.
 
+The database holds, in clear, the read-only `wgt_…` tokens users paste to connect
+other apps (table `source_tokens`; the server needs them to make the calls). Treat
+a backup as sensitive. A leaked token is revoked in the app that issued it.
+
+---
+
+## Connected apps
+
+After the first deploy that brings them, an admin opens **Admin → Connected apps** and
+sets the base URL of each app (its public `https://` address, no path). Until then the
+widget says the app is not set up. The URLs are stored in `settings`
+(`source_url:<app>`), never in the repo. Then every user creates a token in the app's
+*Widgets* section and pastes it into the widget. Calls time out after 10 s and are
+capped at 5 MB; an app that answers 401 to a stored token shows as "reconnect".
+
 ---
 
 ## Endpoints
@@ -203,6 +218,14 @@ PUT    /api/admin/users/:id/admin
 POST   /api/admin/users/:id/reset-password
 DELETE /api/admin/users/:id
 PUT    /api/admin/registration
+GET    /api/admin/sources              app base URLs
+PUT    /api/admin/sources/:key         {url} — http(s), no credentials, query or hash
+
+GET    /api/sources                    connected apps for the signed-in user (no tokens)
+PUT    /api/sources/:key/token         {token} — checked against the app first
+DELETE /api/sources/:key/token
+GET    /api/sources/:key/data/<path>   read-only proxy to <app>/api/widget/<path>
+                                       409 not connected · 424 token revoked · 502 app down
 ```
 
 **Which file to edit when something changes:**

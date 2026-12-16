@@ -9,6 +9,7 @@ import {
   AdminError,
 } from '../lib/admin.js';
 import { isRegistrationOpen, setRegistrationOpen } from '../lib/registration.js';
+import { listSourceUrls, setSourceUrl, SourceError } from '../lib/sources.js';
 
 export const adminRouter = Router();
 
@@ -57,4 +58,19 @@ adminRouter.delete('/users/:id', (req, res, next) => {
 adminRouter.put('/registration', (req, res) => {
   setRegistrationOpen(Boolean(req.body?.open));
   res.json({ registrationOpen: isRegistrationOpen() });
+});
+
+/** Base URL of each connected app. Only admins set them: users only paste tokens. */
+adminRouter.get('/sources', (_req, res) => {
+  res.json({ sources: listSourceUrls() });
+});
+
+adminRouter.put('/sources/:key', (req, res, next) => {
+  try {
+    setSourceUrl(req.params.key, req.body?.url);
+    res.json({ sources: listSourceUrls() });
+  } catch (err) {
+    if (err instanceof SourceError) return res.status(err.status).json({ error: err.message });
+    next(err);
+  }
 });

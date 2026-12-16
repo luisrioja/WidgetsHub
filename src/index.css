@@ -315,3 +315,66 @@ input[type="range"].nd-range::-moz-range-thumb {
   border-radius: 0;
   background: var(--color-ink-display);
 }
+
+/* ============================================================
+   Leaflet (Traffic Cams widget)
+
+   Unlayered on purpose: Leaflet's own stylesheet is unlayered too, and these
+   only ever target its classes. Base-map tiles go grey, and inverted in dark
+   mode, so the map reads as part of the panel instead of a bright window.
+   ============================================================ */
+
+.nd-map.leaflet-container {
+  background: var(--color-surface-raised);
+  font-family: var(--font-mono);
+}
+
+.nd-map-tiles {
+  filter: grayscale(1) contrast(1.05);
+}
+
+.dark .nd-map-tiles {
+  filter: grayscale(1) invert(1) contrast(0.9) brightness(0.85);
+}
+
+.nd-map .leaflet-bar {
+  border: 1px solid var(--color-line-strong);
+  box-shadow: none;
+}
+
+.nd-map .leaflet-bar a {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border-bottom-color: var(--color-line-strong);
+}
+
+.nd-map .leaflet-bar a:hover {
+  background: var(--color-surface-raised);
+  color: var(--color-ink-display);
+}
+
+.nd-map .leaflet-control-attribution {
+  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+  color: var(--color-ink-muted);
+  font-size: 10px;
+}
+
+.nd-map .leaflet-control-attribution a {
+  color: var(--color-ink-muted);
+}
+
+.nd-map .leaflet-tooltip {
+  background: var(--color-ink-display);
+  color: var(--color-canvas);
+  border: none;
+  border-radius: var(--radius-tech);
+  box-shadow: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.nd-map .leaflet-tooltip-top::before {
+  border-top-color: var(--color-ink-display);
+}
+

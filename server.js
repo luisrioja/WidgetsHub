@@ -10,6 +10,7 @@ import { hasConfiguredAdmins } from './lib/admins.js';
 import { authRouter } from './routes/auth.js';
 import { adminRouter } from './routes/admin.js';
 import { stateRouter } from './routes/state.js';
+import { sourcesRouter } from './routes/sources.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(here, 'dist');
@@ -40,6 +41,7 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/auth', authRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/state', stateRouter);
+app.use('/api/sources', sourcesRouter);
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Unknown endpoint' }));
 

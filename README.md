@@ -1,9 +1,11 @@
 # Widget Hub
 
 A modular dashboard of desk instruments — a glute-activation timer, a Madrid clock and a
-reminders list — built as a Nothing-inspired instrument panel.
+reminders list — built as a Nothing-inspired instrument panel. It also shows data from
+the owner's other apps (AI quota usage, monthly expenses, server health and a traffic
+camera map) through a read-only proxy: see [Connected apps](#connected-apps).
 
-React 19 · TypeScript · Vite · Tailwind v4 · Zustand · dnd-kit
+React 19 · TypeScript · Vite · Tailwind v4 · Zustand · dnd-kit · Leaflet
 
 ---
 
@@ -76,6 +78,46 @@ export default function MyWidget() {
 
 The `title` / `defaultSize` exports are part of that contract, which is why
 `react-refresh/only-export-components` is relaxed for `src/widgets/*.tsx`.
+`defaultSize.cols: 2` makes the widget span two grid columns from `md` up.
+
+---
+
+## Connected apps
+
+Four widgets read from other apps instead of keeping their own state:
+
+| Widget | App | What it shows |
+|---|---|---|
+| AI Usage | AIUsages | Quota bars of the account picked in a dropdown, with reset times |
+| Expenses | MoneyTracker | The month as a segmented donut by category; clicking it opens the account in the app |
+| Atalaya | Atalaya | Level, CPU/RAM/GPU/disks, projects and recent alerts of the server picked |
+| Traffic Cams | CamMapTracker | An interactive Leaflet map of the cameras in view, favourites and the live image |
+
+```
+browser ──cookie──▶ WidgetsHub server ──Bearer wgt_…──▶ <app>/api/widget/*   (GET only)
+```
+
+- **The browser never talks to the other apps.** It asks this server for
+  `/api/sources/<app>/data/<path>`, and the server forwards the request with the token the
+  user pasted. No CORS, no third-party cookies, and the token never goes back to the
+  browser.
+- **Each user connects their own account**: they create a read-only `wgt_…` token in the
+  app (its *Widgets* section), paste it into the widget, and the server checks it against
+  `GET /api/widget` before keeping it. Revoking it in the app cuts the widget at once
+  (the widget then asks for a new token).
+- **Only an admin sets where each app lives** (Admin → Connected apps), so no user can
+  point the server at an arbitrary address. The URLs live in the database, never in this
+  public repo.
+- **Whitelisted paths.** `lib/sources.js` lists, per app, the only paths that can be
+  reached, GET only, with a fixed set of query parameters. Every path segment is decoded,
+  checked (no `/`, `..` or control characters) and encoded again before it goes out.
+
+Adding an app: give it the read-only `/api/widget/*` contract (token table, routes and a
+*Widgets* section), add it to `SOURCES` in `lib/sources.js`, and write the widget inside
+`<SourceGate source="…">`, reading with `useSourceData()` (`src/lib/`).
+
+The map uses IGN tiles (base map or PNOA orthophoto), greyscale and inverted in dark mode
+so it stays inside the monochrome system; camera pins are the only marks on it.
 
 ---
 
@@ -118,6 +160,7 @@ npm install
 npm run dev      # vite dev server
 npm run build    # tsc -b && vite build
 npm run lint
+npm test         # server tests (node:test): the connected-apps proxy against a fake app
 ```
 
 Docker: `docker compose up --build` — multi-stage build served by Nginx.

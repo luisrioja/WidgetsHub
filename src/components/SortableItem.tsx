@@ -6,9 +6,11 @@ import { DragHandleContext } from './DragHandleContext';
 interface SortableItemProps {
   id: string;
   children: ReactNode;
+  /** Grid placement, e.g. a span for a two-column widget. */
+  className?: string;
 }
 
-export default function SortableItem({ id, children }: SortableItemProps) {
+export default function SortableItem({ id, children, className = '' }: SortableItemProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id });
 
@@ -25,7 +27,7 @@ export default function SortableItem({ id, children }: SortableItemProps) {
         transition,
         zIndex: isDragging ? 50 : undefined,
       }}
-      className={`relative ${isDragging ? 'opacity-60' : ''}`}
+      className={`relative ${className} ${isDragging ? 'opacity-60' : ''}`}
     >
       <DragHandleContext.Provider value={handleProps}>
         {children}

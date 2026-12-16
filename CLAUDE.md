@@ -17,6 +17,11 @@ In the **same task** in which any of this changes in WidgetsHub, update the orig
 | A trap that cost time | Lessons learned (`ARQUITECTURA-GLOBAL.md` §13), dated |
 | Something every app should do | The blueprint — never the `ARQUITECTURA-GLOBAL.md` stub in this repo |
 
+**Every new development** (a new app or a new feature): before calling it done, ask
+whether a widget for it is wanted in WidgetsHub, and propose 2–4 concrete ideas (what it
+shows, what you can do from it, which `/api/widget/*` route it needs). How it is built:
+`ARQUITECTURA-GLOBAL.md` §18.
+
 This repo is public: host addresses and emails go to `SERVERS.md`, never here.
 
 When done, check and push:

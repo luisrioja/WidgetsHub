@@ -6,6 +6,7 @@ import {
   type AdminUser,
 } from '../lib/api';
 import { useAuthStore } from '../lib/authStore';
+import { useSources } from '../lib/sources';
 import { Button, Icon, Toggle } from './ui';
 
 /** Instrument-panel admin view. Replaces the dashboard rather than floating over it. */
@@ -119,6 +120,9 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
             }
           />
         </section>
+
+        {/* Connected apps */}
+        <ConnectedApps onError={setError} />
 
         {/* Users */}
         <section className="mt-10 border-t border-line pt-4">
@@ -285,3 +289,83 @@ function formatUptime(seconds?: number): string | undefined {
   if (h > 0) return `${h}h ${m}m`;
   return `${m}m`;
 }
+
+/* ------------------------------------------------------------------ *
+ * Connected apps: the base URL of each app the widgets read from. Only
+ * admins set these; every user then pastes their own widget token.
+ * ------------------------------------------------------------------ */
+
+interface SourceUrl {
+  key: string;
+  name: string;
+  url: string;
+}
+
+function ConnectedApps({ onError }: { onError: (message: string | null) => void }) {
+  const [sources, setSources] = useState<SourceUrl[]>([]);
+
+  useEffect(() => {
+    api
+      .get<{ sources: SourceUrl[] }>('/api/admin/sources')
+      .then(({ sources }) => setSources(sources))
+      .catch((err: unknown) => onError(err instanceof ApiError ? err.message : 'Could not load apps'));
+  }, [onError]);
+
+  const save = async (key: string, url: string) => {
+    try {
+      const res = await api.put<{ sources: SourceUrl[] }>(`/api/admin/sources/${key}`, { url });
+      setSources(res.sources);
+      onError(null);
+      // The widgets read this list once; a reload picks up the new URL.
+      void useSources.getState().load();
+    } catch (err) {
+      onError(err instanceof ApiError ? err.message : 'Could not save the URL');
+    }
+  };
+
+  return (
+    <section className="mt-10 border-t border-line pt-4">
+      <h2 className="nd-label">Connected apps</h2>
+      <p className="nd-caption mt-2 text-ink-disabled">
+        PUBLIC URL OF EACH APP. EACH USER THEN PASTES A READ-ONLY WIDGET TOKEN FROM THAT APP.
+      </p>
+      <ul className="mt-2">
+        {sources.map((s) => (
+          // Keyed on the saved URL too, so the input resets after a save.
+          <SourceUrlRow key={`${s.key}:${s.url}`} source={s} onSave={save} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function SourceUrlRow({
+  source,
+  onSave,
+}: {
+  source: SourceUrl;
+  onSave: (key: string, url: string) => Promise<void>;
+}) {
+  const [value, setValue] = useState(source.url);
+  const dirty = value.trim() !== source.url;
+
+  return (
+    <li className="flex flex-col gap-3 border-b border-line py-4 sm:flex-row sm:items-center">
+      <span className="w-40 shrink-0 text-body-sm text-ink-display">{source.name}</span>
+      <input
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        placeholder="https://…"
+        aria-label={`${source.name} URL`}
+        spellCheck={false}
+        className="min-w-0 flex-1 border-b border-line-strong bg-transparent pb-1 font-mono text-caption
+          tracking-[0.04em] text-ink outline-none transition-colors duration-200 ease-nd
+          placeholder:text-ink-disabled focus:border-ink-display"
+      />
+      <Button size="sm" disabled={!dirty} onClick={() => void onSave(source.key, value)}>
+        Save
+      </Button>
+    </li>
+  );
+}
+
