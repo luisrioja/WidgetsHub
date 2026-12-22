@@ -9,7 +9,7 @@ import { api, ApiError } from './api';
  * the token never reaches the browser and there is no cross-origin request.
  */
 
-export type SourceKey = 'aiusages' | 'moneytracker' | 'atalaya' | 'cammaptracker';
+export type SourceKey = 'aiusages' | 'moneytracker' | 'atalaya' | 'cammaptracker' | 'argos';
 
 export interface SourceInfo {
   key: SourceKey;
