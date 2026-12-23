@@ -105,7 +105,7 @@ browser ──cookie──▶ WidgetsHub server ──Bearer wgt_…──▶ <a
   app (its *Widgets* section), paste it into the widget, and the server checks it against
   `GET /api/widget` before keeping it. Revoking it in the app cuts the widget at once
   (the widget then asks for a new token).
-- **Only an admin sets where each app lives** (Admin → Connected apps), so no user can
+- **Only an admin sets where each app lives** (Admin → Connected apps, or the widget's own settings while the URL is missing), so no user can
   point the server at an arbitrary address. The URLs live in the database, never in this
   public repo.
 - **Whitelisted paths.** `lib/sources.js` lists, per app, the only paths that can be

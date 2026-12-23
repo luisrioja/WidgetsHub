@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '../ui';
+import { api } from '../../lib/api';
 import { useSources, type SourceKey } from '../../lib/sources';
 import { useAuthStore } from '../../lib/authStore';
 
@@ -28,16 +29,70 @@ export default function SourceGate({ source: key, children }: { source: SourceKe
     return <p className="nd-caption text-accent">[ERROR: {listError ?? 'Unknown app'}]</p>;
   }
   if (!source.configured) {
+    if (isAdmin) return <UrlForm source={key} />;
     return (
       <p className="nd-caption text-ink-disabled">
-        {isAdmin
-          ? `Add the URL of ${source.name} in Admin → Connected apps.`
-          : `${source.name} is not set up yet. Ask an admin to add it.`}
+        {source.name} is not set up yet. Ask an admin to add it.
       </p>
     );
   }
   if (!source.connected) return <ConnectForm source={key} />;
   return <>{children}</>;
+}
+
+/** First step, admins only: where the app lives. Same value as Admin → Connected apps. */
+function UrlForm({ source: key }: { source: SourceKey }) {
+  const source = useSources((s) => s.sources[key]);
+  const load = useSources((s) => s.load);
+  const [url, setUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!source) return null;
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.put(`/api/admin/sources/${key}`, { url: url.trim() });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <p className="nd-caption">
+        Step 1 of 2. Where is {source.name}? The next step asks for a widget token.
+      </p>
+      <input
+        type="url"
+        required
+        value={url}
+        onChange={(e) => setUrl(e.target.value)}
+        placeholder="https://…"
+        aria-label={`${source.name} URL`}
+        autoComplete="off"
+        spellCheck={false}
+        className={INPUT_CLASS}
+      />
+      {error && <p className="nd-caption text-accent">[{error}]</p>}
+      <div>
+        <Button type="submit" size="sm" variant="primary" disabled={busy || !url.trim()}>
+          {busy ? 'Saving…' : 'Save'}
+        </Button>
+      </div>
+    </form>
+  );
 }
 
 /** Paste a widget token. Used by the gate and, to replace a token, in settings. */
@@ -112,16 +167,26 @@ export function ConnectForm({ source: key, onDone }: { source: SourceKey; onDone
   );
 }
 
-/** Settings block: who the token belongs to, replace it, or disconnect. */
+/**
+ * Settings block: who the token belongs to, replace it, or disconnect. While the
+ * app is not connected it shows the pending step, so the panel is never empty.
+ */
 export function SourceSettings({ source: key }: { source: SourceKey }) {
   const source = useSources((s) => s.sources[key]);
   const disconnect = useSources((s) => s.disconnect);
   const [replacing, setReplacing] = useState(false);
 
-  if (!source?.connected) return null;
+  if (!source?.connected) {
+    return (
+      <div>
+        {source && <p className="nd-label mb-2">{source.name}</p>}
+        <SourceGate source={key}>{null}</SourceGate>
+      </div>
+    );
+  }
 
   return (
-    <div className="border-t border-line pt-5">
+    <div className="border-t border-line pt-5 first:border-t-0 first:pt-0">
       <p className="nd-label mb-2">{source.name}</p>
       {replacing ? (
         <ConnectForm source={key} onDone={() => setReplacing(false)} />
