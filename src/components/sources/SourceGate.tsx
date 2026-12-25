@@ -141,7 +141,7 @@ export function ConnectForm({ source: key, onDone }: { source: SourceKey; onDone
         ) : (
           `${source.name} → ${source.tokenHint}`
         )}{' '}
-        and paste it here. It can only read.
+        and paste it here. It can only read{key === 'argos' ? ', unless you allow it more there' : ''}.
       </p>
       <input
         value={token}

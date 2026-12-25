@@ -5,8 +5,9 @@ import { api, ApiError } from './api';
  * Connected apps: widgets that show data from the owner's other apps.
  *
  * The browser only ever talks to this server. `/api/sources/:key/data/…` is a
- * read-only proxy that adds the widget token the user pasted for that app, so
- * the token never reaches the browser and there is no cross-origin request.
+ * proxy that adds the widget token the user pasted for that app, so the token
+ * never reaches the browser and there is no cross-origin request. It reads, and
+ * posts the few actions whitelisted in the server's lib/sources.js.
  */
 
 export type SourceKey = 'aiusages' | 'moneytracker' | 'atalaya' | 'cammaptracker' | 'argos';
@@ -109,6 +110,16 @@ export async function sourceGet<T>(
     if (err instanceof ApiError && (err.status === 424 || err.status === 409)) {
       void useSources.getState().load();
     }
+    throw err;
+  }
+}
+
+/** Asks an app to do one of its whitelisted actions. */
+export async function sourcePost(key: SourceKey, path: string, body: unknown = {}): Promise<void> {
+  try {
+    await api.post(sourceUrl(key, path), body);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 424) void useSources.getState().load();
     throw err;
   }
 }

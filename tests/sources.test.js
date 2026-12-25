@@ -34,6 +34,17 @@ before(async () => {
       res.writeHead(200, { 'content-type': 'application/json' });
       return res.end('{"app":"fake","user":{"name":"Ada"}}');
     }
+    if (req.url.startsWith('/api/widget/suggestions/')) {
+      let sent = '';
+      req.on('data', (d) => { sent += d; });
+      req.on('end', () => {
+        seen.at(-1).body = sent;
+        const taken = req.url.includes('/9/');
+        res.writeHead(taken ? 409 : 200, { 'content-type': 'application/json' });
+        res.end(taken ? '{"error":"already settled"}' : '{"ok":true}');
+      });
+      return;
+    }
     if (req.url.startsWith('/api/widget/quotas')) {
       res.writeHead(200, { 'content-type': 'application/json' });
       return res.end('{"accounts":[]}');
@@ -145,6 +156,34 @@ test('ids with encoded characters reach the app encoded once', async () => {
   assert.equal(r.type, 'image/jpeg');
   assert.deepEqual([...r.body], [0xff, 0xd8, 0xff]);
   assert.equal(seen[0].url, '/api/widget/cameras/dgt%3A176130/image');
+});
+
+test('only the listed actions can be posted, as JSON and with the user token', async () => {
+  await call('admin', 'PUT', '/api/admin/sources/argos', { url: fakeUrl });
+  await call('user', 'PUT', '/api/sources/argos/token', { token: GOOD });
+  seen.length = 0;
+  const ok = await call('user', 'POST', '/api/sources/argos/data/suggestions/7/accept', { photo: 'x' });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(seen.map(({ url, method, auth, body }) => ({ url, method, auth, body })), [
+    { url: '/api/widget/suggestions/7/accept', method: 'POST', auth: `Bearer ${GOOD}`, body: '{"photo":"x"}' },
+  ]);
+  assert.equal((await call('user', 'POST', '/api/sources/argos/data/suggestions/8/reject', {})).status, 200);
+  const taken = await call('user', 'POST', '/api/sources/argos/data/suggestions/9/accept', {});
+  assert.equal(taken.status, 409, 'the refusal of the app reaches the widget');
+  assert.equal(taken.body.error, 'already settled');
+
+  seen.length = 0;
+  for (const path of ['environments', 'suggestions/7/delete', 'suggestions/7', 'suggestions/x/accept', 'suggestions/7%2Faccept', 'suggestions/7/accept/..']) {
+    assert.equal((await call('user', 'POST', `/api/sources/argos/data/${path}`, {})).status, 404, path);
+  }
+  assert.equal((await call('user', 'GET', '/api/sources/argos/data/suggestions/7/accept')).status, 404, 'an action is not readable');
+  assert.equal((await call('user', 'POST', '/api/sources/aiusages/data/quotas', {})).status, 404, 'other apps stay read-only');
+  assert.equal((await call(null, 'POST', '/api/sources/argos/data/suggestions/7/accept', {})).status, 401);
+  assert.equal((await call('admin', 'POST', '/api/sources/argos/data/suggestions/7/accept', {})).status, 409, 'not connected');
+  // A cross-site form can only send these types: refused before it goes out.
+  const form = await fetch(`${BASE}/api/sources/argos/data/suggestions/7/accept`, { method: 'POST', headers: { cookie: jars.user, 'content-type': 'text/plain' }, body: '{}' });
+  assert.equal(form.status, 415);
+  assert.equal(seen.length, 0, 'nothing reached the app');
 });
 
 test('a token revoked in the app comes back as 424, and disconnect forgets it', async () => {

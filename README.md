@@ -3,7 +3,7 @@
 A modular dashboard of desk instruments — a glute-activation timer, a Madrid clock and a
 reminders list — built as a Nothing-inspired instrument panel. It also shows data from
 the owner's other apps (AI quota usage, monthly expenses, server health and a traffic
-camera map) through a read-only proxy: see [Connected apps](#connected-apps).
+camera map, the home inventory) through a whitelisting proxy: see [Connected apps](#connected-apps).
 
 React 19 · TypeScript · Vite · Tailwind v4 · Zustand · dnd-kit · Leaflet
 
@@ -84,7 +84,7 @@ The `title` / `defaultSize` exports are part of that contract, which is why
 
 ## Connected apps
 
-Four widgets read from other apps instead of keeping their own state:
+Five widgets read from other apps instead of keeping their own state:
 
 | Widget | App | What it shows |
 |---|---|---|
@@ -92,9 +92,10 @@ Four widgets read from other apps instead of keeping their own state:
 | Expenses | MoneyTracker | The month as a segmented donut by category; clicking it opens the account in the app |
 | Atalaya | Atalaya | Level, CPU/RAM/GPU/disks, projects and recent alerts of the server picked |
 | Traffic Cams | CamMapTracker | An interactive Leaflet map of the cameras in view, favourites and the live image |
+| Argos | Argos | What the camera proposes, to answer yes or no; the shelf; what is out or used up; the last opening; and the pictures one by one, also full screen |
 
 ```
-browser ──cookie──▶ WidgetsHub server ──Bearer wgt_…──▶ <app>/api/widget/*   (GET only)
+browser ──cookie──▶ WidgetsHub server ──Bearer wgt_…──▶ <app>/api/widget/*   (whitelisted)
 ```
 
 - **The browser never talks to the other apps.** It asks this server for
@@ -109,8 +110,12 @@ browser ──cookie──▶ WidgetsHub server ──Bearer wgt_…──▶ <a
   point the server at an arbitrary address. The URLs live in the database, never in this
   public repo.
 - **Whitelisted paths.** `lib/sources.js` lists, per app, the only paths that can be
-  reached, GET only, with a fixed set of query parameters. Every path segment is decoded,
+  reached with GET, with a fixed set of query parameters. Every path segment is decoded,
   checked (no `/`, `..` or control characters) and encoded again before it goes out.
+- **Read-only, with one exception.** A source may also list `actions`, the only paths that
+  accept POST (JSON only). Argos is the one that has them: accept or reject a proposal. The
+  app decides: its tokens are created read-only, and the user turns the permission on for
+  that token in the app.
 
 Adding an app: give it the read-only `/api/widget/*` contract (token table, routes and a
 *Widgets* section), add it to `SOURCES` in `lib/sources.js`, and write the widget inside

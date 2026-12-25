@@ -5,6 +5,7 @@ import {
   connectSource,
   disconnectSource,
   fetchFromSource,
+  sendToSource,
   SourceError,
 } from '../lib/sources.js';
 
@@ -14,7 +15,8 @@ import {
  *   GET    /api/sources                     what is set up and connected
  *   PUT    /api/sources/:key/token          paste a widget token
  *   DELETE /api/sources/:key/token          forget it
- *   GET    /api/sources/:key/data/<path>    read-only proxy to the app
+ *   GET    /api/sources/:key/data/<path>    proxy to the app, whitelisted reads
+ *   POST   /api/sources/:key/data/<path>    the same for the few whitelisted actions
  */
 export const sourcesRouter = Router();
 
@@ -48,26 +50,42 @@ sourcesRouter.delete('/:key/token', (req, res, next) => {
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
-// req.path keeps the percent-encoding, which fetchFromSource needs to split ids
-// that contain encoded characters (CamMapTracker's "dgt:176130") correctly.
-sourcesRouter.get(/^\/([a-z]+)\/data\/(.+)$/, async (req, res, next) => {
-  try {
-    const match = /^\/([a-z]+)\/data\/(.+)$/.exec(req.path);
-    const upstream = await fetchFromSource(req.user.id, match[1], match[2], req.query);
-    const type = upstream.headers.get('content-type') || '';
-    const body = Buffer.from(await upstream.arrayBuffer());
-    if (body.length > MAX_BYTES) throw new SourceError('The app sent too much data', 502);
+const DATA_PATH = /^\/([a-z]+)\/data\/(.+)$/;
 
-    if (type.startsWith('image/')) {
-      res.setHeader('Content-Type', type);
-      res.setHeader('Cache-Control', 'private, max-age=30');
-      return res.status(upstream.status).end(body);
-    }
-    if (!type.includes('application/json')) {
-      throw new SourceError(`The app answered ${upstream.status} without JSON`, 502);
-    }
-    res.setHeader('Cache-Control', 'no-store');
-    res.status(upstream.status).type('application/json').end(body);
+async function relay(res, upstream) {
+  const type = upstream.headers.get('content-type') || '';
+  const body = Buffer.from(await upstream.arrayBuffer());
+  if (body.length > MAX_BYTES) throw new SourceError('The app sent too much data', 502);
+
+  if (type.startsWith('image/')) {
+    res.setHeader('Content-Type', type);
+    res.setHeader('Cache-Control', 'private, max-age=30');
+    return res.status(upstream.status).end(body);
+  }
+  if (!type.includes('application/json')) {
+    throw new SourceError(`The app answered ${upstream.status} without JSON`, 502);
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(upstream.status).type('application/json').end(body);
+}
+
+// req.path keeps the percent-encoding, which safePathOf needs to split ids
+// that contain encoded characters (CamMapTracker's "dgt:176130") correctly.
+sourcesRouter.get(DATA_PATH, async (req, res, next) => {
+  try {
+    const [, key, path] = DATA_PATH.exec(req.path);
+    await relay(res, await fetchFromSource(req.user.id, key, path, req.query));
+  } catch (err) {
+    handle(res, err, next);
+  }
+});
+
+sourcesRouter.post(DATA_PATH, async (req, res, next) => {
+  try {
+    // JSON only: a form on another site cannot send it without a preflight.
+    if (!req.is('application/json')) throw new SourceError('Send JSON', 415);
+    const [, key, path] = DATA_PATH.exec(req.path);
+    await relay(res, await sendToSource(req.user.id, key, path, req.body));
   } catch (err) {
     handle(res, err, next);
   }
